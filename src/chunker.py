@@ -44,8 +44,8 @@ def chunk_text(text: str, size: int = CHUNK_SIZE, overlap: int = OVERLAP):
     """Regroupe les paragraphes en morceaux d'environ `size` caractères."""
     paragraphs = []
     for p in re.split(r"\n\s*\n", text):
-        p = p.strip()
-        if not p:
+        p = p.strip("\n").rstrip()
+        if not p.strip():
             continue
         if len(p) > size:
             paragraphs.extend(hard_split(p, size, overlap))
