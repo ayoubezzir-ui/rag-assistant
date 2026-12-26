@@ -1,0 +1,25 @@
+{"lang": "en", "question": "How do I define a function?", "sections": ["4.8"]}
+{"lang": "en", "question": "How can I loop over a sequence of numbers?", "sections": ["4.3", "4.2"]}
+{"lang": "en", "question": "What does the pass statement do?", "sections": ["4.6"]}
+{"lang": "en", "question": "How do I write a small anonymous function?", "sections": ["4.9.6"]}
+{"lang": "en", "question": "How do I remove duplicate elements from a list?", "sections": ["5.4", "5.6"]}
+{"lang": "en", "question": "How do I use a list as a queue?", "sections": ["5.1.2"]}
+{"lang": "en", "question": "Why is 0.1 + 0.2 not equal to 0.3?", "sections": ["15", "15.1"]}
+{"lang": "en", "question": "How do I save data to a JSON file?", "sections": ["7.2.2"]}
+{"lang": "en", "question": "How do I create my own exception class?", "sections": ["8.6"]}
+{"lang": "en", "question": "How do I measure the execution time of a piece of code?", "sections": ["10.10"]}
+{"lang": "fr", "question": "Comment lire un fichier ligne par ligne ?", "sections": ["7.2.1", "7.2"]}
+{"lang": "fr", "question": "C'est quoi une list comprehension ?", "sections": ["5.1.3"]}
+{"lang": "fr", "question": "Comment gérer une exception ?", "sections": ["8.3"]}
+{"lang": "fr", "question": "Comment créer un environnement virtuel ?", "sections": ["12.2"]}
+{"lang": "fr", "question": "Comment installer un paquet avec pip ?", "sections": ["12.3"]}
+{"lang": "fr", "question": "Comment fonctionne l'héritage entre classes ?", "sections": ["9.5", "9.5.1"]}
+{"lang": "fr", "question": "Comment parcourir les clés et les valeurs d'un dictionnaire ?", "sections": ["5.6"]}
+{"lang": "fr", "question": "À quoi sert le mot-clé yield ?", "sections": ["9.9"]}
+{"lang": "fr", "question": "Comment insérer une variable dans une chaîne de caractères ?", "sections": ["7.1.1", "7.1", "7.1.2"]}
+{"lang": "fr", "question": "Où Python cherche-t-il les modules à importer ?", "sections": ["6.1.2"]}
+{"lang": "fr", "question": "Quelle est la capitale du Japon ?", "sections": []}
+{"lang": "en", "question": "How do I train a neural network with PyTorch?", "sections": []}
+{"lang": "fr", "question": "Quelle est la recette de la pâte à crêpes ?", "sections": []}
+{"lang": "en", "question": "How do I center a div in CSS?", "sections": []}
+{"lang": "fr", "question": "Comment déclarer la TVA d'une entreprise ?", "sections": []}

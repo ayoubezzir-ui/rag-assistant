@@ -1,11 +1,10 @@
 import sys
 
 import chromadb
+import torch
 from sentence_transformers import SentenceTransformer
 
-DB_DIR = "chroma_db"
-COLLECTION = "python_docs"
-MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
+from src.indexer import COLLECTION, DB_DIR, SEARCH_MODEL_DIR
 
 _model = None
 _collection = None
@@ -14,7 +13,8 @@ _collection = None
 def _load():
     global _model, _collection
     if _model is None:
-        _model = SentenceTransformer(MODEL_NAME)
+        # Copie en demi-précision créée par src.indexer : moins de mémoire, assez rapide pour une question
+        _model = SentenceTransformer(SEARCH_MODEL_DIR, model_kwargs={"dtype": torch.bfloat16})
         _collection = chromadb.PersistentClient(path=DB_DIR).get_collection(COLLECTION)
     return _model, _collection
 
