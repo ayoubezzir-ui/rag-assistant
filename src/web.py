@@ -13,6 +13,9 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 import requests
 
+# À régler avant de charger numpy, qui réserve sinon beaucoup de mémoire pour chaque cœur du processeur
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
+
 from src import dossiers, lois
 from src.avocat import answer_stream, law_answer_stream, location
 from src.embeddings import EMBED_MODEL, OLLAMA_URL, embed

@@ -156,6 +156,7 @@ def build(country: str):
             print(f"  {start}/{len(todo)}", flush=True)
     np.save(folder / "vectors.npy", vectors)
     _build_keywords(folder, chunks)
+    (folder / "codes.json").write_text(json.dumps(codes, ensure_ascii=False), encoding="utf-8")
     (folder / "articles.json").write_text(json.dumps({"codes": codes, "chunks": chunks}, ensure_ascii=False), encoding="utf-8")
     del vectors  # Windows refuse d'effacer un fichier encore ouvert
     for path in folder.glob("partiel_*.npy"):
@@ -175,12 +176,22 @@ def _load(country: str) -> dict:
             data = json.loads((folder / "articles.json").read_text(encoding="utf-8"))
             keywords = np.load(folder / "keywords.npz")
             words = {w: n for n, w in enumerate(json.loads((folder / "words.json").read_text(encoding="utf-8")))}
-            loaded[country] = {**data, "vectors": np.load(folder / "vectors.npy"), "words": words, **{k: keywords[k] for k in keywords.files}}
+            loaded[country] = {**data, "vectors": np.load(folder / "vectors.npy", mmap_mode="r"), "words": words, **{k: keywords[k] for k in keywords.files}}
         return loaded[country]
 
 
+def _codes(country: str) -> list:
+    """Liste des codes, lue sans charger tous les articles : la page d'accueil n'en a pas besoin."""
+    if not is_ready(country):
+        return []
+    path = LAWS_DIR / f"index_{country}" / "codes.json"
+    if not path.exists():
+        path.write_text(json.dumps(_load(country)["codes"], ensure_ascii=False), encoding="utf-8")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def info(country: str) -> dict:
-    return {"id": country, "name": COUNTRIES[country], "source": SOURCES[country], "codes": _load(country)["codes"] if is_ready(country) else []}
+    return {"id": country, "name": COUNTRIES[country], "source": SOURCES[country], "codes": _codes(country)}
 
 
 def _keyword_scores(index: dict, question: str) -> np.ndarray:
