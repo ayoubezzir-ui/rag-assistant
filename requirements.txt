@@ -2,3 +2,5 @@ pypdf
 chromadb
 requests
 python-dotenv
+numpy
+python-docx

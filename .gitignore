@@ -7,3 +7,5 @@ __pycache__/
 data/raw/*.pdf
 data/raw/
 .vs/
+data/dossiers/
+data/lois/

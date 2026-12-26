@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assistant Avocat</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23a3212b'/%3E%3Cpath d='M9 7h10l4 4v14H9z' fill='%23fff'/%3E%3Cpath d='M12 15h8M12 19h8' stroke='%23a3212b' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="no-dossier">
+  <aside class="sidebar" id="sidebar" aria-label="Dossiers">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 5h11l5 5v17H8z" fill="#fff"/><path d="M12 15h8M12 20h8" stroke="#a3212b" stroke-width="2"/></svg>
+      <span>Assistant Avocat</span>
+    </div>
+    <form class="new-dossier" id="new-dossier">
+      <label for="new-name">Nouveau dossier</label>
+      <div><input id="new-name" name="name" maxlength="80" placeholder="Nom de l'affaire" autocomplete="off"><button type="submit">Créer</button></div>
+    </form>
+    <nav class="dossiers" id="dossiers" aria-label="Mes dossiers"></nav>
+    <nav class="laws" id="laws" aria-label="Textes de loi" hidden></nav>
+    <p class="privacy">Vos documents et vos questions restent sur cet ordinateur.</p>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-button menu-button" id="menu" type="button" aria-label="Ouvrir les dossiers" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <h1 class="title" id="title">Bienvenue</h1>
+      <button class="text-button" id="clear-chat" type="button" hidden>Effacer la discussion</button>
+      <button class="text-button" id="delete-dossier" type="button" hidden>Supprimer le dossier</button>
+      <button class="text-button documents-button" id="show-documents" type="button" aria-expanded="false" aria-controls="side" hidden>Documents</button>
+      <div class="status" id="status" role="status"><span class="dot"></span><span id="status-text">Préparation…</span></div>
+      <button class="icon-button" id="theme" type="button" aria-label="Changer entre thème clair et sombre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="filled"/></svg></button>
+    </header>
+    <div class="notice" id="notice" hidden><span id="notice-text"></span><button type="button" id="retry">Réessayer</button></div>
+
+    <div class="scroll" id="scroll">
+      <section class="welcome" id="start" hidden>
+        <h2>Retrouvez une clause, une date ou un montant dans vos dossiers</h2>
+        <p>Créez un dossier par affaire, ajoutez ses documents, puis posez vos questions. Chaque réponse indique le document et la page d'où elle vient.</p>
+        <form class="start-form" id="start-form">
+          <label for="start-name">Nom de votre premier dossier</label>
+          <div><input id="start-name" name="name" maxlength="80" placeholder="Par exemple : Martin contre Immo Plus" autocomplete="off"><button type="submit">Créer le dossier</button></div>
+        </form>
+      </section>
+      <section class="welcome" id="welcome" hidden>
+        <h2 id="welcome-title"></h2>
+        <p id="welcome-text"></p>
+        <button class="primary" id="welcome-add" type="button">Ajouter des documents</button>
+        <div class="suggestions" id="suggestions"></div>
+      </section>
+      <div class="thread" id="thread" aria-live="polite" aria-busy="false"></div>
+    </div>
+
+    <div class="composer-wrap" id="composer-wrap" hidden>
+      <form class="composer" id="composer">
+        <label class="sr-only" for="question">Votre question</label>
+        <textarea id="question" rows="1" maxlength="500" autocomplete="off"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Envoyer la question" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-send"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="i-stop"><rect x="7" y="7" width="10" height="10" rx="1.5" class="filled"/></svg>
+        </button>
+      </form>
+      <p class="hint" id="hint">Aide à la recherche, pas un avis juridique. Des erreurs sont possibles : vérifiez toujours le passage original.</p>
+    </div>
+  </main>
+
+  <aside class="side" id="side" aria-label="Documents du dossier" hidden>
+    <h2 id="side-title">Documents</h2>
+    <button class="primary" id="add" type="button">Ajouter des documents</button>
+    <p class="side-note" id="side-note"></p>
+    <ul class="documents" id="documents"></ul>
+  </aside>
+  <input type="file" id="file" multiple accept=".pdf,.docx,.txt" hidden>
+
+  <aside class="panel" id="panel" aria-label="Passage du document" hidden>
+    <header>
+      <div><h2 id="panel-title"></h2><p id="panel-place"></p></div>
+      <button class="icon-button" id="panel-close" type="button" aria-label="Fermer le passage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="panel-text" id="panel-text" tabindex="0"></div>
+    <a class="panel-open" id="panel-open" target="_blank" rel="noopener"></a>
+  </aside>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="drop" id="drop" hidden><p>Déposez les documents pour les ajouter au dossier</p></div>
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>
