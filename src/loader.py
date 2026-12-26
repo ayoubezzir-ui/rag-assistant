@@ -3,7 +3,8 @@ from pathlib import Path
 from pypdf import PdfReader
 
 BASE_DIR = Path("data/raw")
-SCAN_DIR = BASE_DIR / "python-3.15-docs-text" / "tutorial"
+DOCS_DIR = BASE_DIR / "python-3.15-docs-text"
+SCAN_DIRS = [DOCS_DIR / name for name in ("tutorial", "faq", "builtins", "howto")]
 OUT_FILE = Path("data/processed/pages.jsonl")
 EXTENSIONS = {".pdf", ".txt"}
 
@@ -25,13 +26,14 @@ def load_txt(path: Path):
 
 
 def main():
-    if not SCAN_DIR.exists():
-        print(f"Dossier introuvable : {SCAN_DIR}")
+    missing = [d for d in SCAN_DIRS if not d.exists()]
+    if missing:
+        print(f"Dossier introuvable : {', '.join(map(str, missing))}")
         return
 
-    files = sorted(p for p in SCAN_DIR.rglob("*") if p.suffix.lower() in EXTENSIONS)
+    files = sorted(p for d in SCAN_DIRS for p in d.rglob("*") if p.suffix.lower() in EXTENSIONS)
     if not files:
-        print(f"Aucun fichier .pdf ou .txt trouvé dans {SCAN_DIR}.")
+        print(f"Aucun fichier .pdf ou .txt trouvé dans {DOCS_DIR}.")
         return
 
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)

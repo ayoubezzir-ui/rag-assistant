@@ -9,15 +9,18 @@ QUESTIONS_FILE = Path(__file__).with_name("questions.jsonl")
 TOP_K = 4
 
 
-def section_number(section: str) -> str:
-    """'4.8. Defining Functions' -> '4.8'"""
-    return section.split(" ", 1)[0].rstrip(".")
+def is_expected(hit: dict, expected: list) -> bool:
+    """Accepte un numéro de section du tutoriel ('4.8') ou 'dossier/fichier.txt#Titre' pour le reste."""
+    folder_and_file = "/".join(hit["source"].split("/")[-2:])
+    if folder_and_file.startswith("tutorial/"):
+        return hit["section"].split(" ", 1)[0].rstrip(".") in expected
+    return f"{folder_and_file}#{hit['section']}" in expected
 
 
 def first_good_rank(hits: list, expected: list):
     """Position (à partir de 1) du premier morceau attendu, ou None s'il est absent."""
     for rank, h in enumerate(hits, start=1):
-        if section_number(h["section"]) in expected:
+        if is_expected(h, expected):
             return rank
     return None
 
@@ -52,7 +55,7 @@ def main():
         print(f"[{'rang ' + str(rank) if rank else 'RATÉ'}] {best:.2f} | {q['question']}")
         if rank != 1:
             print(f"    attendu : {', '.join(q['sections'])}")
-            print(f"    trouvé  : {' ; '.join(h['section'] for h in hits)}")
+            print(f"    trouvé  : {' ; '.join(h['source'].split('/')[-1] + ' > ' + h['section'] for h in hits)}")
 
     print("\n=== Résultats ===")
     summarize("Total", ranks["en"] + ranks["fr"])

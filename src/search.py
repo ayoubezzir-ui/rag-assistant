@@ -1,29 +1,32 @@
 import sys
 
 import chromadb
-import torch
-from sentence_transformers import SentenceTransformer
+from chromadb.errors import NotFoundError
 
-from src.indexer import COLLECTION, DB_DIR, SEARCH_MODEL_DIR
+from src.embeddings import embed
+from src.indexer import COLLECTION, DB_DIR
 
-_model = None
 _collection = None
 
 
-def _load():
-    global _model, _collection
-    if _model is None:
-        # Copie en demi-précision créée par src.indexer : moins de mémoire, assez rapide pour une question
-        _model = SentenceTransformer(SEARCH_MODEL_DIR, model_kwargs={"dtype": torch.bfloat16})
+def _query(embedding: list, k: int):
+    """Interroge la base, et la rouvre si elle a été recréée par src.indexer entre-temps."""
+    global _collection
+    if _collection is not None:
+        try:
+            return _collection.query(query_embeddings=[embedding], n_results=k)
+        except NotFoundError:
+            pass
+    try:
         _collection = chromadb.PersistentClient(path=DB_DIR).get_collection(COLLECTION)
-    return _model, _collection
+        return _collection.query(query_embeddings=[embedding], n_results=k)
+    except NotFoundError:
+        raise RuntimeError("Base introuvable ou en cours de création. Lance : python -m src.indexer")
 
 
 def search(query: str, k: int = 4):
     """Retourne les k morceaux les plus proches de la question."""
-    model, collection = _load()
-    embedding = model.encode([query], normalize_embeddings=True).tolist()
-    res = collection.query(query_embeddings=embedding, n_results=k)
+    res = _query(embed([query])[0], k)
     hits = []
     for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0]):
         hits.append({

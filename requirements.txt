@@ -1,6 +1,4 @@
 pypdf
-sentence-transformers
 chromadb
-torch
 requests
 python-dotenv

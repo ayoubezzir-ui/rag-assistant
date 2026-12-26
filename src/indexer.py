@@ -2,16 +2,13 @@ import json
 from pathlib import Path
 
 import chromadb
-import torch
-from sentence_transformers import SentenceTransformer
+
+from src.embeddings import embed
 
 CHUNKS_FILE = Path("data/processed/chunks.jsonl")
 DB_DIR = "chroma_db"
 COLLECTION = "python_docs"
-MODEL_NAME = "BAAI/bge-m3"  # après un changement de modèle, relancer l'indexation
-SEARCH_MODEL_DIR = "data/processed/search_model"
-BATCH_SIZE = 64
-ENCODE_BATCH_SIZE = 8  # petits lots pour limiter la mémoire utilisée
+BATCH_SIZE = 32
 
 
 def load_chunks():
@@ -19,36 +16,30 @@ def load_chunks():
         return [json.loads(line) for line in f]
 
 
-def save_search_model(model):
-    """Enregistre une copie en demi-précision, deux fois plus légère à charger pour la recherche."""
-    model.to(torch.bfloat16).save_pretrained(SEARCH_MODEL_DIR)
-
-
 def main():
     chunks = load_chunks()
     print(f"{len(chunks)} morceaux à indexer")
 
-    model = SentenceTransformer(MODEL_NAME)
-    client = chromadb.PersistentClient(path=DB_DIR)
-
-    # On repart de zéro à chaque lancement pour éviter les doublons
-    try:
-        client.delete_collection(COLLECTION)
-    except Exception:
-        pass
-    collection = client.create_collection(COLLECTION, metadata={"hnsw:space": "cosine"})
-
+    # Tous les vecteurs sont calculés avant de toucher à la base : en cas d'erreur, l'ancienne reste intacte
+    embeddings = []
     for start in range(0, len(chunks), BATCH_SIZE):
         batch = chunks[start:start + BATCH_SIZE]
         # Le titre de section est ajouté au texte vectorisé pour mieux situer le morceau
-        to_embed = [f"{c['section'] or ''}\n{c['text']}" for c in batch]
-        embeddings = model.encode(
-            to_embed, normalize_embeddings=True, batch_size=ENCODE_BATCH_SIZE
-        ).tolist()
+        embeddings.extend(embed([f"{c['section'] or ''}\n{c['text']}" for c in batch]))
+        print(f"  {len(embeddings)}/{len(chunks)}", flush=True)
+
+    # On repart de zéro à chaque lancement pour éviter les doublons
+    client = chromadb.PersistentClient(path=DB_DIR)
+    if COLLECTION in [c.name for c in client.list_collections()]:
+        client.delete_collection(COLLECTION)
+    collection = client.create_collection(COLLECTION, metadata={"hnsw:space": "cosine"})
+
+    for start in range(0, len(chunks), 1000):
+        batch = chunks[start:start + 1000]
         collection.add(
             ids=[c["id"] for c in batch],
             documents=[c["text"] for c in batch],
-            embeddings=embeddings,
+            embeddings=embeddings[start:start + 1000],
             metadatas=[
                 {
                     "source": c["source"],
@@ -58,9 +49,7 @@ def main():
                 for c in batch
             ],
         )
-        print(f"  {min(start + BATCH_SIZE, len(chunks))}/{len(chunks)}")
 
-    save_search_model(model)
     print(f"Terminé : {collection.count()} vecteurs dans {DB_DIR}/")
 
 

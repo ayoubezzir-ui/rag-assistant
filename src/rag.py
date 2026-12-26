@@ -10,12 +10,12 @@ SYSTEM_PROMPT = """You answer questions about Python using excerpts from its doc
 Rules:
 - Use only the excerpts provided. Never invent anything.
 - If the excerpts do not contain the answer, just say that you cannot find it in the documentation.
-- Be clear and short. When the question is about how to do something, include a short code example taken from the excerpts.
-- After each statement, cite the excerpt it comes from by its number, for example [1]."""
+- Answer in one to four full sentences. When the question is about how to do something, add a short code example taken from the excerpts.
+- Do not mention the excerpts or their numbers: the program already shows them."""
 
 REMINDER = (
-    "Answer in the same language as the question, even to say that you cannot find the answer. "
-    "Cite the excerpt numbers you used, for example [1]."
+    "Answer in full sentences, in the same language as the question, even to say that you cannot find the answer. "
+    "Si la question est en français, réponds entièrement en français."
 )
 
 
