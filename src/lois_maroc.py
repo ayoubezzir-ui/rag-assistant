@@ -1,18 +1,30 @@
 """Extrait article par article les codes marocains (PDF officiels du ministère de la Justice, portail Adala).
 
-Lancer : python -m src.lois_maroc   (les PDF doivent être dans data/lois/maroc/)
+Lancer : python -m src.lois_maroc   (télécharge les PDF absents dans data/lois/maroc/)
 """
 import json
 import re
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from urllib.parse import quote
 
+import requests
 from pypdf import PdfReader
 
 LAWS_DIR = Path(__file__).resolve().parent.parent / "data" / "lois"
 PDF_DIR = LAWS_DIR / "maroc"
 OUT_FILE = LAWS_DIR / "maroc.json"
+
+PORTAL = "https://adala.justice.gov.ma/api/"
+PDF_FILES = {
+    "Code des obligations et des contrats": "uploads/2024/02/28/Code des Obligations et des Contrats_compressed-1709126934943.pdf",
+    "Code de la famille": "uploads/2024/12/12/DAHIR N° 1-04-22 PORTANT PROMULGATION DE LA LOI.PDF-1734012188728.pdf",
+    "Code du travail": "uploads/2024/04/30/code du travail-1714463246806.pdf",
+    "Code de commerce": "uploads/2024/03/01/Code de commerce_compressed-1709282723074.pdf",
+    "Code de procédure civile": "uploads/2024/02/28/Code de procédure civile-1709129409071.pdf",
+    "Code pénal": "uploads/2025/04/03/Dahir n° 1-59-413 portant approbation du texte du code penal-1743685280109.pdf",
+}
 
 # Dans ces PDF, la taille des caractères distingue le texte (14), les notes de bas de page (12) et les appels de note (moins de 10).
 # Sans ce tri, « Article 27 » suivi de la note 7 se lit « Article 277 ».
@@ -110,6 +122,20 @@ def read_code(path: Path) -> dict:
     return {"code": path.stem, "version": version[1] if version else "", "pages": len(reader.pages), "articles": articles}
 
 
+def download():
+    PDF_DIR.mkdir(parents=True, exist_ok=True)
+    for name, address in PDF_FILES.items():
+        path = PDF_DIR / f"{name}.pdf"
+        if path.exists():
+            continue
+        print(f"Téléchargement : {name}", flush=True)
+        response = requests.get(PORTAL + quote(address), timeout=120)
+        response.raise_for_status()
+        if not response.content.startswith(b"%PDF"):
+            raise RuntimeError(f"Le portail n'a pas renvoyé un PDF pour : {name}")
+        path.write_bytes(response.content)
+
+
 def check(code: dict):
     """Signale ce qui paraît anormal dans la numérotation."""
     numbers = [int(re.match(r"\d+", a["article"])[0]) for a in code["articles"]]
@@ -121,6 +147,7 @@ def check(code: dict):
 
 
 def main():
+    download()
     with ProcessPoolExecutor(3) as pool:
         codes = list(pool.map(read_code, sorted(PDF_DIR.glob("*.pdf"))))
     for code in codes:
