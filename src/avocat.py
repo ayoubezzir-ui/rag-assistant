@@ -59,7 +59,7 @@ def quote_facts(question: str, hits: list) -> str:
     for hit in hits:
         lines = [line for line in hit["text"].split("\n") if line != hit["section"]]
         # Dans un PDF, un retour à la ligne coupe les phrases ; ailleurs, il sépare les paragraphes
-        blocks = [" ".join(lines)] if hit["ext"] == ".pdf" else lines
+        blocks = [" ".join(lines)] if hit["ext"] == ".pdf" or hit.get("scanned") else lines
         found = [part.strip() for block in blocks for part in SENTENCE_END.split(block) if len(part.strip()) > 25]
         sentences.extend((hit, part, found[i + 1] if i + 1 < len(found) else "") for i, part in enumerate(found))
     if not sentences:

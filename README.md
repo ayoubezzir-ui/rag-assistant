@@ -9,7 +9,8 @@ Tout fonctionne sur l'ordinateur : les documents et les questions ne sont envoy�
 
 **Dossiers**
 - Un dossier par affaire, sans mélange entre les dossiers.
-- Import de fichiers PDF, Word (.docx) et texte.
+- Import de fichiers PDF, Word (.docx), texte, et photos (.jpg, .png).
+- Lecture des documents scannés en français, sur l'ordinateur. Un scan peu net est signalé, une page illisible est ignorée.
 - Réponse avec le document et l'article, et la page pour les PDF. Un clic ouvre le passage original.
 - Aux questions d'appréciation (« à temps ? », « valable ? »), il cite les phrases des documents sans conclure.
 
@@ -61,6 +62,7 @@ Un téléchargement ou une indexation interrompus reprennent là où ils s'étai
 |---|---|
 | `src/web.py`, `web/` | Serveur local et interface |
 | `src/dossiers.py` | Import, découpage et recherche dans les dossiers |
+| `src/ocr.py` | Lecture des scans avec la reconnaissance de texte de Windows |
 | `src/avocat.py` | Réponses, citations et refus |
 | `src/lois.py` | Index et recherche des articles de loi |
 | `src/lois_maroc.py`, `src/lois_france.py` | Import des textes officiels |
@@ -78,13 +80,13 @@ Un téléchargement ou une indexation interrompus reprennent là où ils s'étai
 | Dossiers fictifs, élément attendu dans la réponse | 16/16 |
 | Dossiers fictifs, refus quand l'information est absente | 4/4 |
 | Droit marocain, bon article parmi les 3 affichés | 20/23 |
-| Droit français (6 codes, sans la loi de 1989), bon article parmi les 3 affichés | 13/18 |
+| Droit français, bon article parmi les 3 affichés | 16/21 |
 
 Ces tests sont petits et ont servi à régler la recherche : ils donnent une idée, pas une garantie.
 
 ## Limites
 
-- Les documents scannés ne sont pas lus (pas de reconnaissance de texte).
+- Les scans ne sont lus que sous Windows et en français, pas en arabe. Il faut au moins 150 points par pouce, idéalement 300. L'écriture manuscrite n'a pas été testée.
 - Les questions larges (« quels montants sont prévus ? ») peuvent recevoir une réponse incomplète.
 - Les versions marocaines disponibles en français sont parfois anciennes : 2011 pour le Code du travail, 2016 pour celui de la famille.
 - Pas de jurisprudence.

@@ -34,6 +34,9 @@ MAX_FILE = 50 * 1024 * 1024
 FILE_TYPES = {
     ".pdf": "application/pdf",
     ".txt": "text/plain; charset=utf-8",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 }
 ROUTE = re.compile(r"^/api/dossiers/([0-9a-f]{32})(?:/(documents|ask)(?:/([0-9a-f]{32}))?)?$")
@@ -52,7 +55,7 @@ def describe_source(hit: dict) -> dict:
         "location": location(hit),
         "page": hit["page"],
         "text": hit["text"],
-        **{key: hit[key] for key in ("context", "version", "id") if key in hit},
+        **{key: hit[key] for key in ("context", "version", "id", "scanned") if key in hit},
     }
 
 

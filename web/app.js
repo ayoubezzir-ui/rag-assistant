@@ -127,12 +127,13 @@ function format(target, text) {
 /* Les lignes d'un PDF sont coupées au milieu des phrases : on les recolle, sauf aux titres et aux listes */
 function formatPassage(target, source) {
   target.replaceChildren();
+  if (source.scanned) target.append(el("p", "unverified", "Texte lu sur un scan : comparez les chiffres et les noms avec l'original."));
   let paragraph = null;
   for (const line of source.text.split("\n")) {
     if (!line.trim()) continue;
     if (line === source.section) { target.append(el("h3", "", line)); paragraph = null; continue; }
     const newParagraph = /^([-•–«]|\d+[.)°]|[a-z]\))\s?/.test(line) || (source.version && /[.;:]$/.test(paragraph?.textContent || "") && /^[A-ZÀ-Ý]/.test(line));
-    if (paragraph && source.ext === ".pdf" && !source.id && !newParagraph) paragraph.append(" " + line);
+    if (paragraph && (source.ext === ".pdf" || source.scanned) && !source.id && !newParagraph) paragraph.append(" " + line);
     else { paragraph = el("p", "", line); target.append(paragraph); }
   }
 }
@@ -231,7 +232,7 @@ function renderDocuments() {
   $("add").hidden = Boolean(current?.law);
   $("side-note").textContent = current?.law
     ? `Source : ${current.source}. Vérifiez qu'un article n'a pas changé depuis la date indiquée.`
-    : "PDF, Word ou texte. Vous pouvez aussi les glisser sur la page.";
+    : "PDF, Word, texte, scan ou photo. Vous pouvez aussi les glisser sur la page.";
   for (const code of current?.codes || []) {
     const item = el("li", "document"), text = el("div"), url = lawUrl(current.law, code.code);
     const name = el(url ? "a" : "strong", "", code.code);
@@ -319,7 +320,7 @@ function renderWelcome() {
   $("welcome-title").textContent = ready ? "Que cherchez-vous dans ce dossier\u00a0?" : "Ajoutez les documents de ce dossier";
   $("welcome-text").textContent = ready
     ? "Posez une question précise. Chaque réponse indique le document et la page, pour que vous puissiez vérifier."
-    : "Contrats, courriers, jugements : ajoutez-les, puis posez vos questions. Formats acceptés : PDF, Word (.docx) et texte.";
+    : "Contrats, courriers, jugements : ajoutez-les, puis posez vos questions. Formats acceptés : PDF (même scanné), Word (.docx), texte et photo.";
   if (current?.law) {
     $("welcome-title").textContent = `Que cherchez-vous en ${current.name.toLowerCase()}\u00a0?`;
     $("welcome-text").textContent = "Posez une question ou donnez un numéro d'article. Vous obtenez le texte exact de la loi, sans résumé.";

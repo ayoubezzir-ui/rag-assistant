@@ -12,14 +12,18 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
+import pypdfium2 as pdfium
 from docx import Document
 from docx.table import Table
+from PIL import Image, ImageOps
 from pypdf import PdfReader
 
+from src import ocr
 from src.embeddings import embed
 
 ROOT = Path(__file__).resolve().parent.parent / "data" / "dossiers"
-EXTENSIONS = {".pdf", ".docx", ".txt"}
+IMAGES = {".jpg", ".jpeg", ".png"}
+EXTENSIONS = {".pdf", ".docx", ".txt"} | IMAGES
 CHUNK_SIZE = 1200
 MIN_CHARS = 30
 BATCH_SIZE = 32
@@ -105,7 +109,7 @@ def add_document(dossier_id: str, name: str, content: bytes) -> dict:
     name = Path(name.replace("\\", "/")).name.strip()[:150]
     ext = Path(name).suffix.lower()
     if ext not in EXTENSIONS:
-        raise DossierError("Format non accepté. Utilisez un fichier PDF, Word (.docx) ou texte (.txt).")
+        raise DossierError("Format non accepté. Utilisez un fichier PDF, Word (.docx), texte (.txt) ou une photo (.jpg, .png).")
     if not content:
         raise DossierError("Ce fichier est vide.")
     with lock:
@@ -143,14 +147,58 @@ def _read_pdf(path: Path):
         raise
     except Exception:
         raise DossierError("Ce PDF est illisible ou abîmé.")
-    empty = [str(i) for i, text in pages if len(text) < 15]
-    if len(empty) == len(pages):
-        raise DossierError("Ce PDF est une image scannée : son texte ne peut pas être lu.")
-    warning = ""
-    if empty:
-        shown = ", ".join(empty[:10]) + ("…" if len(empty) > 10 else "")
-        warning = f"Pages sans texte lisible, donc ignorées : {shown}"
-    return [(i, line, False) for i, text in pages for line in text.split("\n")], len(pages), warning
+    empty = [i for i, text in pages if len(text) < 15]
+    scanned, doubtful = {}, []
+    if empty and ocr.is_available():
+        scanned, doubtful = _read_scanned(path, empty)
+    ignored = [i for i in empty if i not in scanned]
+    if len(ignored) == len(pages):
+        raise DossierError("Ce document est un scan illisible. Scannez-le à nouveau, bien droit, à 300 points par pouce (ppp)."
+                           if ocr.is_available() else "Ce PDF est une image scannée : son texte ne peut pas être lu sur cet ordinateur.")
+    warnings = []
+    if scanned:
+        warnings.append("Texte lu sur un scan : vérifiez les chiffres et les noms sur l'original.")
+    if doubtful:
+        warnings.append(f"Scan peu net, erreurs probables : {_page_list(doubtful)}.")
+    if ignored:
+        warnings.append(f"Sans texte lisible, donc ignorées : {_page_list(ignored)}.")
+    lines = [(i, line, False) for i, text in pages for line in scanned.get(i, text).split("\n")]
+    return lines, len(pages), " ".join(warnings), sorted(scanned)
+
+
+def _page_list(pages: list) -> str:
+    return ("page " if len(pages) == 1 else "pages ") + ", ".join(map(str, pages[:10])) + ("…" if len(pages) > 10 else "")
+
+
+def _read_scanned(path: Path, numbers: list):
+    """Lit les pages sans texte. Retourne ({page: texte}, pages peu nettes) ; une page illisible est absente."""
+    texts, doubtful = {}, []
+    document = pdfium.PdfDocument(path)
+    try:
+        for number in numbers:
+            page = document[number - 1]
+            text = ocr.read_page(page)
+            if len(text) >= 15 and ocr.quality(text) >= ocr.MIN_QUALITY:
+                texts[number] = text
+                if ocr.page_dpi(page) < ocr.MIN_DPI:
+                    doubtful.append(number)
+            page.close()
+    finally:
+        document.close()
+    return texts, doubtful
+
+
+def _read_image(path: Path):
+    if not ocr.is_available():
+        raise DossierError("Les photos de documents ne peuvent pas être lues sur cet ordinateur.")
+    try:
+        with Image.open(path) as image:
+            text = ocr.read_image(ImageOps.exif_transpose(image))
+    except (OSError, Image.DecompressionBombError):
+        raise DossierError("Cette image est illisible ou abîmée.")
+    if len(text) < MIN_CHARS or ocr.quality(text) < ocr.MIN_QUALITY:
+        raise DossierError("Le texte de cette photo n'est pas lisible. Reprenez-la bien à plat, nette et bien éclairée.")
+    return [(1, line, False) for line in text.split("\n")], 1, "Texte lu sur une photo : vérifiez les chiffres et les noms sur l'original.", [1]
 
 
 def _read_docx(path: Path):
@@ -170,24 +218,25 @@ def _read_docx(path: Path):
                 lines.extend((None, line, is_heading) for line in block.text.split("\n"))
     except Exception:
         raise DossierError("Ce fichier Word est illisible ou abîmé.")
-    return lines, None, ""
+    return lines, None, "", []
 
 
 def _read_txt(path: Path):
     raw = path.read_bytes()
     for encoding in ("utf-8-sig", "cp1252", "latin-1"):
         try:
-            return [(None, line, False) for line in raw.decode(encoding).splitlines()], None, ""
+            return [(None, line, False) for line in raw.decode(encoding).splitlines()], None, "", []
         except UnicodeDecodeError:
             continue
 
 
 def read_document(path: Path):
-    """Retourne ([(page, ligne, est_un_titre)], nombre de pages, avertissement)."""
-    lines, pages, warning = {".pdf": _read_pdf, ".docx": _read_docx, ".txt": _read_txt}[path.suffix](path)
+    """Retourne ([(page, ligne, est_un_titre)], nombre de pages, avertissement, pages lues sur un scan)."""
+    readers = {".pdf": _read_pdf, ".docx": _read_docx, ".txt": _read_txt, **dict.fromkeys(IMAGES, _read_image)}
+    lines, pages, warning, scanned = readers[path.suffix](path)
     if sum(len(line) for _, line, _ in lines) < MIN_CHARS:
         raise DossierError("Aucun texte lisible dans ce document.")
-    return lines, pages, warning
+    return lines, pages, warning, scanned
 
 
 # ---------- Découpage ----------
@@ -244,14 +293,14 @@ def _index(dossier_id: str, document_id: str):
     path, document = file_path(dossier_id, document_id)
     result = {"status": "ready", "message": ""}
     try:
-        lines, pages, warning = read_document(path)
+        lines, pages, warning, scanned = read_document(path)
         chunks = split_document(lines)
         if not chunks:
             raise DossierError("Aucun texte lisible dans ce document.")
         vectors = []
         for start in range(0, len(chunks), BATCH_SIZE):
             vectors.extend(embed([f"{document['name']} | {c['section']}\n{c['text']}" for c in chunks[start:start + BATCH_SIZE]]))
-        result.update(pages=pages, message=warning)
+        result.update(pages=pages, message=warning, scanned=scanned)
     except DossierError as e:
         result = {"status": "error", "message": str(e)}
     except Exception as e:
@@ -323,7 +372,8 @@ def search(dossier_id: str, question: str, k: int = TOP_K) -> list:
         for document in get(dossier_id)["documents"]:
             if document["status"] == "ready":
                 for chunk in json.loads((index / f"{document['id']}.json").read_text(encoding="utf-8")):
-                    chunks.append({**chunk, "document": document["name"], "document_id": document["id"], "ext": document["ext"]})
+                    chunks.append({**chunk, "document": document["name"], "document_id": document["id"], "ext": document["ext"],
+                                   "scanned": bool(chunk["page"] and set(range(chunk["page"], chunk["page_end"] + 1)) & set(document.get("scanned", [])))})
                 vectors.append(np.load(index / f"{document['id']}.npy"))
     if not chunks:
         return []
